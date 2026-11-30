@@ -65,6 +65,10 @@ Codex asks in its inline form, which shows the value as you type.
 
 ![Codex inline form with the value visible](docs/images/codex-form.svg)
 
+The Codex desktop app shows the same form.
+
+![Codex desktop form with the request's reason, a text field, Deny, and Accept](docs/images/codex-desktop-form.png)
+
 For masked input, ask the agent to use `via: "terminal"`, then run the
 command it gives you in a terminal on the same machine. To refuse, run
 `secret-share decline <id>`.
