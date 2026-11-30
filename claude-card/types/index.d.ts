@@ -3,6 +3,6 @@ export type SecretRequest = { id: string; label: string; reason: string; nerdFon
 
 declare module 'claude-code' {
   interface PluginState {
-    'secret-card': { request: SecretRequest | null }
+    'secret-share': { request: SecretRequest | null }
   }
 }

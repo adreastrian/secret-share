@@ -104,10 +104,13 @@ function linkState() {
 // desktop app's Code tab can't show the MCP form, so there, without the card, the user answers in a terminal. This folder is the card's marketplace, and
 // Claude Code runs a folder marketplace's plugin from the folder itself, so an edit loads on /reload-plugins.
 // marketplace add and install also record the card in ~/.claude/settings.json; bin/sync declares it there itself.
-export const card = { id: `secret-card@${NAME}`, marketplace: NAME, source: { source: 'directory', path: root } };
+export const card = { id: `${NAME}@${NAME}`, marketplace: NAME, source: { source: 'directory', path: root } };
+// The card's plugin was called secret-card before v0.1.1. Setup removes that install and adds the renamed one.
+const oldCardId = `secret-card@${NAME}`;
 const pluginsDir = path.join(home, '.claude/plugins');
 const cardMarketplace = () => readJson(path.join(pluginsDir, 'known_marketplaces.json'))[NAME]?.source;
-const cardInstalled = () => card.id in (readJson(path.join(pluginsDir, 'installed_plugins.json')).plugins || {});
+const isInstalled = (id) => id in (readJson(path.join(pluginsDir, 'installed_plugins.json')).plugins || {});
+const cardInstalled = () => isInstalled(card.id);
 
 function cardState() {
   const source = cardMarketplace();
@@ -119,10 +122,12 @@ function installCard() {
   const source = cardMarketplace();
   if (source && source.path !== root) run('claude', ['plugin', 'marketplace', 'remove', NAME]);
   if (source?.path !== root) run('claude', ['plugin', 'marketplace', 'add', root]);
+  if (isInstalled(oldCardId)) run('claude', ['plugin', 'uninstall', oldCardId, '--scope', 'user']);
   if (!cardInstalled()) run('claude', ['plugin', 'install', card.id, '--scope', 'user']);
 }
 
 function uninstallCard() {
+  if (isInstalled(oldCardId)) run('claude', ['plugin', 'uninstall', oldCardId, '--scope', 'user']);
   if (cardInstalled()) run('claude', ['plugin', 'uninstall', card.id, '--scope', 'user']);
   if (cardMarketplace()?.path === root) run('claude', ['plugin', 'marketplace', 'remove', NAME]);
 }
