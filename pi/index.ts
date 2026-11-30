@@ -13,9 +13,9 @@ import {
 	wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
+import { readIconPreference, shieldIcon } from "../preferences.mjs";
 import { secretDir, sweep, TTL_MS, writeSecret } from "../store.mjs";
 
-const shieldIcon = "\u{f49c}"; // Nerd Fonts oct-shield
 const ttlMinutes = TTL_MS / 60_000;
 const maxLength = 16_384;
 const nonPrinting = /[\p{Cc}\p{Zl}\p{Zp}]/u;
@@ -30,6 +30,7 @@ type Answer = { status: "accepted"; value: string } | { status: "declined" };
 type Result = { status: "saved"; file: string } | { status: "declined" | "canceled" } | { status: "error"; error: string };
 
 async function promptSecret(ctx: ExtensionContext, label: string, reason: string, signal?: AbortSignal) {
+	const icon = readIconPreference() === "nerd-font" ? `${shieldIcon} ` : "";
 	return ctx.ui.custom<Answer | undefined>((tui, theme, keys, done) => {
 		let secret = "";
 		let warning = "";
@@ -61,7 +62,7 @@ async function promptSecret(ctx: ExtensionContext, label: string, reason: string
 					row(""),
 					...wrapTextWithAnsi(theme.bold(label), inner).map(row),
 					row(theme.fg("accent", mask) + cursor),
-					...wrapTextWithAnsi(theme.fg("dim", `${shieldIcon} Kept out of chat. This agent's commands can read the private file for up to ${ttlMinutes} minutes.`), inner).map(row),
+					...wrapTextWithAnsi(theme.fg("dim", `${icon}Kept out of chat. This agent's commands can read the private file for up to ${ttlMinutes} minutes.`), inner).map(row),
 					...(warning ? [row(theme.fg("warning", warning))] : []),
 					...wrapTextWithAnsi(theme.fg("muted", "Enter to submit   Esc to decline"), inner).map(row),
 				];

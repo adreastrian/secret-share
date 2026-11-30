@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Set up secret-share for Claude Code, Codex, and Pi on this machine.
 //
-//   setup.mjs                          ask which installed harnesses to set up
+//   setup.mjs                          select installed apps from a checklist
 //   setup.mjs --claude --codex --pi    set up only these
 //   setup.mjs --yes                    set up every installed harness, and change Codex settings, without asking
 //   setup.mjs --status                 show what is set up
 //   setup.mjs --uninstall [harnesses]  remove it again
+//   setup.mjs --font                   change the terminal icon preference
 //
 // Claude Code and Codex get the MCP server, which asks in their inline form. Claude Code also gets the card in
 // claude-card/, which asks in a masked field instead, in the terminal and in the desktop app's Code tab. Pi gets its own extension, which asks in a masked prompt.
@@ -14,7 +15,9 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { emitKeypressEvents } from 'node:readline';
 import { createInterface } from 'node:readline/promises';
+import { readIconPreference, saveIconPreference, shieldIcon } from './preferences.mjs';
 
 export const NAME = 'secret-share';
 export const root = fs.realpathSync(import.meta.dirname);
@@ -125,6 +128,69 @@ function uninstallCard() {
 
 const labels = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi' };
 
+async function chooseHarnesses(found, removing) {
+  const { stdin, stdout } = process;
+  const selected = new Set(found);
+  const names = Object.keys(labels);
+  let cursor = 0;
+
+  function draw() {
+    for (const name of names) {
+      const marker = name === found[cursor] ? '>' : ' ';
+      const available = found.includes(name);
+      const state = selected.has(name) ? '[x]' : available ? '[ ]' : '[-]';
+      const suffix = available ? '' : ' (unavailable)';
+      stdout.write(`${marker} ${state} ${labels[name]}${suffix}\n`);
+    }
+  }
+
+  console.log(removing ? 'Choose which apps to remove Secret Share from.' : 'Choose which apps to set up.');
+  console.log('Up/Down to move, Space to toggle, Enter to confirm, Esc to cancel.');
+  draw();
+  const wasRaw = stdin.isRaw;
+  emitKeypressEvents(stdin);
+  stdin.setRawMode(true);
+  stdin.resume();
+  try {
+    return await new Promise((resolve) => {
+      function finish(result) {
+        stdin.off('keypress', keypress);
+        stdin.off('end', end);
+        resolve(result);
+      }
+      const end = () => finish(null);
+      function keypress(_text, key) {
+        if (key.name === 'escape' || (key.ctrl && ['c', 'd'].includes(key.name))) return finish(null);
+        if (key.name === 'return' || key.name === 'enter') return finish(found.filter((name) => selected.has(name)));
+        if (key.name === 'up') cursor = (cursor + found.length - 1) % found.length;
+        else if (key.name === 'down') cursor = (cursor + 1) % found.length;
+        else if (key.name === 'space') {
+          const name = found[cursor];
+          if (selected.has(name)) selected.delete(name);
+          else selected.add(name);
+        } else return;
+        stdout.moveCursor(0, -names.length);
+        stdout.cursorTo(0);
+        stdout.clearScreenDown();
+        draw();
+      }
+      stdin.on('keypress', keypress);
+      stdin.once('end', end);
+    });
+  } finally {
+    stdin.setRawMode(wasRaw);
+    stdin.pause();
+  }
+}
+
+async function configureIcons(prompt) {
+  const answer = await prompt.question(`Can you see a shield here? ${shieldIcon} [y/N] `);
+  const preference = /^y(es)?$/i.test(answer.trim()) ? 'nerd-font' : 'plain';
+  saveIconPreference(preference);
+  if (preference === 'nerd-font') console.log('Nerd Font icons enabled.');
+  else console.log('Using plain text. If you select a Nerd Font later, run ./setup.mjs --font again.');
+}
+
 // One line per harness, plus one for the Claude Code card.
 function report(harness) {
   console.log(`${labels[harness]}: ${harnessState(harness)}`);
@@ -184,19 +250,42 @@ async function main(argv) {
   const yes = flags.delete('--yes');
   const removing = flags.delete('--uninstall');
   const statusOnly = flags.delete('--status');
-  if (flags.size) {
-    console.error(`unknown argument: ${[...flags].join(' ')}\nusage: setup.mjs [--claude] [--codex] [--pi] [--yes] [--status | --uninstall]`);
+  const fontOnly = flags.delete('--font');
+  if (flags.size || (fontOnly && (picked.length || yes || removing || statusOnly))) {
+    if (flags.size) console.error(`unknown argument: ${[...flags].join(' ')}`);
+    console.error('usage: setup.mjs [--claude] [--codex] [--pi] [--yes] [--status | --uninstall]\n       setup.mjs --font');
     return 2;
   }
 
   if (statusOnly) {
     for (const harness of Object.keys(labels)) report(harness);
     console.log(`${linkPath}: ${linkState()}`);
+    console.log(`Terminal icons: ${readIconPreference() === 'nerd-font' ? 'Nerd Font' : 'plain text'}`);
     return 0;
   }
 
   const tty = process.stdin.isTTY && process.stdout.isTTY;
-  const prompt = tty ? createInterface({ input: process.stdin, output: process.stdout }) : null;
+  if (fontOnly && !tty) {
+    console.error('Run ./setup.mjs --font in the terminal where you want to preview the shield.');
+    return 2;
+  }
+
+  let chosen = picked;
+  if (!fontOnly && !picked.length) {
+    const found = Object.keys(labels).filter((name) => which(name));
+    if (!found.length) {
+      console.error('Found none of claude, codex, or pi on the PATH.');
+      return 1;
+    }
+    if (!yes && !tty) {
+      console.error('Pass --yes, or name apps with --claude, --codex, or --pi when there is no terminal.');
+      return 2;
+    }
+    chosen = yes ? found : await chooseHarnesses(found, removing);
+    if (!chosen?.length) return 0;
+  }
+
+  const prompt = tty && !yes ? createInterface({ input: process.stdin, output: process.stdout }) : null;
   const confirm = async (question) => {
     if (yes) return true;
     if (!prompt) return false;
@@ -204,20 +293,11 @@ async function main(argv) {
   };
 
   try {
-    let chosen = picked;
-    if (!picked.length) {
-      const found = Object.keys(labels).filter((h) => which(h));
-      if (!found.length) {
-        console.error('Found none of claude, codex, or pi on the PATH.');
-        return 1;
-      }
-      if (!yes && !prompt) {
-        console.error('Not a terminal, so nothing to ask. Pass --yes, or name harnesses with --claude, --codex, or --pi.');
-        return 2;
-      }
-      chosen = [];
-      for (const harness of found) if (await confirm(`${removing ? 'Remove secret-share from' : 'Set up secret-share for'} ${labels[harness]}?`)) chosen.push(harness);
+    if (fontOnly) {
+      await configureIcons(prompt);
+      return 0;
     }
+    if (prompt && !removing && !readIconPreference()) await configureIcons(prompt);
 
     let failed = false;
     for (const harness of chosen) {
