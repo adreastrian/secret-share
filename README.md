@@ -43,7 +43,7 @@ Without them, the card shows a **Show** button in place of the eye.
 
 The Claude desktop app shows the same card.
 
-![Claude desktop card with an eye icon in the field and a lock beside the note](docs/images/claude-desktop-card.png)
+<img src="docs/images/claude-desktop-card.png" alt="Claude desktop card with an eye icon in the field and a lock beside the note" width="843">
 
 The app runs its own copy of
 Claude Code, which must be version 2.1.331 or later. To check it, run
@@ -67,7 +67,7 @@ Codex asks in its inline form, which shows the value as you type.
 
 The Codex desktop app shows the same form.
 
-![Codex desktop form with the request's reason, a text field, Deny, and Accept](docs/images/codex-desktop-form.png)
+<img src="docs/images/codex-desktop-form.png" alt="Codex desktop form with the request's reason, a text field, Deny, and Accept" width="843">
 
 For masked input, ask the agent to use `via: "terminal"`, then run the
 command it gives you in a terminal on the same machine. To refuse, run
