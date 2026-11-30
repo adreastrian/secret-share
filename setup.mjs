@@ -60,16 +60,31 @@ const sameServer = (live) => live?.command === server.command && JSON.stringify(
 const formsPolicy = '{ granular = { mcp_elicitations = true, sandbox_approval = false, rules = false, request_permissions = false, skill_approval = false } }';
 const toolTable = `[mcp_servers.${NAME}.tools.request_secret]`;
 
-// Returns the new config.toml text and the list of changes it makes.
-export function codexSettings(text) {
+// Returns the new config.toml text and the list of changes it makes. With refresh, which secret-share update runs
+// without asking, it only adds settings that are missing and leaves the user's own values alone.
+export function codexSettings(text, { refresh = false } = {}) {
   const lines = text.split('\n');
   const changes = [];
   const firstTable = lines.findIndex((line) => /^\s*\[/.test(line));
   const rootLines = firstTable < 0 ? lines.length : firstTable;
   const never = lines.slice(0, rootLines).findIndex((line) => /^\s*approval_policy\s*=\s*["']never["']\s*(#.*)?$/.test(line));
-  if (never >= 0) {
+  if (never >= 0 && !refresh) {
     lines[never] = `approval_policy = ${formsPolicy}`;
     changes.push('show its form under approval_policy = "never"');
+  }
+  const reviewerKey = /^\s*(?:approvals_reviewer|"approvals_reviewer"|'approvals_reviewer')\s*=\s*/;
+  const reviewer = lines.slice(0, rootLines).findIndex((line) => reviewerKey.test(line));
+  if (reviewer < 0) {
+    lines.unshift('approvals_reviewer = "auto_review"');
+    changes.push('use auto-review for eligible approvals');
+  } else if (!refresh) {
+    const key = lines[reviewer].match(reviewerKey)[0];
+    const value = lines[reviewer].slice(key.length);
+    const updated = value.replace(/^(?:"user"|'user')(?=\s*(?:#.*)?$)/, '"auto_review"');
+    if (updated !== value) {
+      lines[reviewer] = key + updated;
+      changes.push('use auto-review for eligible approvals');
+    }
   }
   let out = lines.join('\n');
   if (!lines.some((line) => line.trim() === toolTable)) {
@@ -216,7 +231,7 @@ function run(harness, args) {
   if (result.status !== 0) throw new Error(`${harness} ${args.join(' ')} failed`);
 }
 
-async function install(harness, ask) {
+async function install(harness, ask, refresh) {
   if (harness === 'pi') {
     if (mcp.pi.get(NAME)) run('pi', mcp.pi.remove(NAME));
     if (!piInstalled()) run('pi', ['install', root]);
@@ -228,12 +243,13 @@ async function install(harness, ask) {
   if (harness === 'claude') installCard();
   if (harness !== 'codex') return;
   const file = codexConfig();
-  const { text, changes } = codexSettings(fs.readFileSync(file, 'utf8'));
+  const { text, changes } = codexSettings(fs.readFileSync(file, 'utf8'), { refresh });
   if (!changes.length) return;
   if (await ask(`Change ${file} so Codex will ${changes.join(' and ')}?`)) {
     fs.copyFileSync(file, `${file}.bak`);
     fs.writeFileSync(file, text);
     console.log(`  updated ${file} (backup at ${file}.bak)`);
+    console.log('  Start a new Codex session to load the updated settings.');
   } else {
     console.log(`  left ${file} alone. If Codex skips the form, ask the agent to use via: "terminal".`);
   }
@@ -245,7 +261,7 @@ function uninstall(harness) {
     if (mcp.pi.get(NAME)) run('pi', mcp.pi.remove(NAME));
     return;
   }
-  // codex mcp remove drops the tool table too. A changed approval_policy stays.
+  // codex mcp remove drops the tool table too. User-level approval settings stay.
   if (mcp[harness].get(NAME)) run(harness, mcp[harness].remove(NAME));
   if (harness === 'claude') uninstallCard();
 }
@@ -296,7 +312,7 @@ async function main(argv) {
 
   const prompt = tty && !yes && !refresh ? createInterface({ input: process.stdin, output: process.stdout }) : null;
   const confirm = async (question) => {
-    if (yes) return true;
+    if (yes || refresh) return true;
     if (!prompt) return false;
     return !/^n/i.test((await prompt.question(`${question} [Y/n] `)).trim());
   };
@@ -316,7 +332,7 @@ async function main(argv) {
       }
       try {
         if (removing) uninstall(harness);
-        else await install(harness, confirm);
+        else await install(harness, confirm, refresh);
         report(harness);
       } catch (error) {
         console.error(`${labels[harness]}: ${error.message}`);

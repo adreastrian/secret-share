@@ -78,7 +78,9 @@ secret-share update
 ```
 
 This pulls the latest release into your checkout and sets your apps up again.
-Start a new agent session afterward.
+For Codex, it adds settings that `config.toml` is missing, such as
+`approvals_reviewer = "auto_review"`, and saves a backup at `config.toml.bak`.
+It leaves values you set alone. Start a new agent session afterward.
 
 Once a day, Secret Share checks your checkout's git remote for a newer
 release. When one is out, the agent tells you the next time it asks for a
