@@ -47,13 +47,16 @@ type Card = {
   // A paste taken from the prompt box, held until the field says it has it.
   paste?: { n: number; text: string }
   hasFailed: boolean
+  // Whether the window has drawn the card, and whether the agent was told the command because it hadn't.
+  isDrawn: boolean
+  hasFallenBack: boolean
   error?: string
 }
 
 let card: Card | null = null
 
 function cardFor(id: string): Card {
-  if (card?.id !== id) card = { id, isShown: false, isSaving: false, saveAt: 0, pasteN: 0, isEyeHot: false, hasEye: false, drawsEye: false, isFieldFocused: false, hasFailed: false }
+  if (card?.id !== id) card = { id, isShown: false, isSaving: false, saveAt: 0, pasteN: 0, isEyeHot: false, hasEye: false, drawsEye: false, isFieldFocused: false, hasFailed: false, isDrawn: false, hasFallenBack: false }
   return card
 }
 
@@ -89,6 +92,15 @@ function savedValue(data: unknown): string | undefined {
   if (typeof data !== 'object' || data === null) return undefined
   const { action, value } = data as { action?: unknown; value?: unknown }
   return action === 'save' && typeof value === 'string' ? value : undefined
+}
+
+// Gives the window a moment to draw a card it was just handed.
+async function isDrawnSoon($: EngineInterface, id: string, signal: AbortSignal): Promise<boolean> {
+  for (let tries = 0; tries < 20; tries++) {
+    if (card?.id === id && card.isDrawn) return true
+    await $.clock.sleep(100, { signal })
+  }
+  return card?.id === id && card.isDrawn
 }
 
 function redraw($: EngineInterface) {
@@ -203,10 +215,26 @@ export const register: Register = on => {
 
   // The user may answer from a terminal instead; once the wait ends, the card has nothing left to do.
   on('tool.call', { tool: WAIT_TOOL }, async ($, e, next) => {
-    const ran = await next(e)
-    const answer = parse(ran.text)
     const id = (e as unknown as { id?: unknown }).id
     const pending = await read($, request)
+    // A window too old to draw the card above the prompt never calls the AbovePrompt hook, and the agent was
+    // told to hide the command, so nothing would show. Unless the card is drawn by the time the wait starts,
+    // the agent gets the command once, to give the user, instead of a wait.
+    if (pending && pending.id === id && !(await isDrawnSoon($, pending.id, next.signal))) {
+      const current = cardFor(pending.id)
+      if (!current.hasFallenBack) {
+        current.hasFallenBack = true
+        const command = `secret-share give ${pending.id}`
+        return {
+          result: JSON.stringify({ status: 'waiting', id: pending.id, command }),
+          context: [
+            `This window can't show the card. Tell the user to run \`${command}\` in a terminal (in the Claude desktop app, its Terminal panel), then call wait_secret with id "${pending.id}" again.`,
+          ],
+        }
+      }
+    }
+    const ran = await next(e)
+    const answer = parse(ran.text)
     if (pending && pending.id === id && answer?.status !== 'timeout') await finish($)
     return ran
   }).catch(($, e, next) => next(e))
@@ -272,6 +300,7 @@ export const register: Register = on => {
     const Client = (e.surface === 'terminal' || e.surface === 'desktop') && 'Client' in elements ? elements.Client : undefined
     const Svg = e.surface !== 'terminal' && 'Svg' in elements ? elements.Svg : undefined
     const current = cardFor(pending.id)
+    current.isDrawn = true
     current.drawsEye = e.surface === 'terminal' && pending.nerdFontIcons
     current.hasEye = Svg !== undefined || current.drawsEye
     // A terminal row is a whole line of the screen, so there the card packs its rows: no gap between them, the
