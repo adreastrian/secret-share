@@ -1,0 +1,40 @@
+{
+  "name": "secret-share",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hand a password, token, or key to a coding agent without the value entering the chat.",
+  "license": "MIT",
+  "repository": "https://github.com/adreastrian/secret-share.git",
+  "type": "module",
+  "bin": {
+    "secret-share": "./secret-share",
+    "secret-share-mcp": "./server.mjs",
+    "secret-share-setup": "./setup.mjs"
+  },
+  "keywords": [
+    "pi-package",
+    "mcp"
+  ],
+  "pi": {
+    "extensions": [
+      "pi/index.ts"
+    ]
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "os": [
+    "linux",
+    "darwin"
+  ],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": { "optional": true },
+    "@earendil-works/pi-tui": { "optional": true },
+    "typebox": { "optional": true }
+  }
+}

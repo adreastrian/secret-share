@@ -1,0 +1,259 @@
+#!/usr/bin/env node
+// Set up secret-share for Claude Code, Codex, and Pi on this machine.
+//
+//   setup.mjs                          ask which installed harnesses to set up
+//   setup.mjs --claude --codex --pi    set up only these
+//   setup.mjs --yes                    set up every installed harness, and change Codex settings, without asking
+//   setup.mjs --status                 show what is set up
+//   setup.mjs --uninstall [harnesses]  remove it again
+//
+// Claude Code and Codex get the MCP server, which asks in their inline form. Claude Code also gets the card in
+// claude-card/, which asks in a masked field instead, in the terminal and in the desktop app's Code tab. Pi gets its own extension, which asks in a masked prompt.
+// ~/.local/bin/secret-share links to the CLI, which answers from any terminal.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
+
+export const NAME = 'secret-share';
+export const root = fs.realpathSync(import.meta.dirname);
+export const server = { command: 'node', args: [path.join(root, 'server.mjs')] };
+
+const home = os.homedir();
+const readJson = (file) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+
+export function which(name) {
+  const found = spawnSync('sh', ['-c', 'command -v "$1"', 'sh', name], { encoding: 'utf8' });
+  return found.status === 0 ? found.stdout.trim() : null;
+}
+
+// How each harness CLI reads, adds, and removes an MCP server. get returns {command, args} or undefined.
+export const mcp = {
+  claude: {
+    get: (name) => readJson(path.join(home, '.claude.json')).mcpServers?.[name],
+    add: (name, s) => ['mcp', 'add', '--scope', 'user', name, '--', s.command, ...s.args],
+    remove: (name) => ['mcp', 'remove', '--scope', 'user', name],
+  },
+  codex: {
+    get: (name) => {
+      const result = spawnSync(which('codex'), ['mcp', 'get', name, '--json'], { encoding: 'utf8' });
+      return result.status === 0 ? JSON.parse(result.stdout).transport : undefined;
+    },
+    add: (name, s) => ['mcp', 'add', name, '--', s.command, ...s.args],
+    remove: (name) => ['mcp', 'remove', name],
+  },
+  // Pi uses the extension instead. An MCP entry beside it would give Pi two request_secret tools.
+  pi: {
+    get: (name) => readJson(path.join(home, '.pi/agent/mcp.json')).mcpServers?.[name],
+    remove: (name) => ['mcp', 'remove', name],
+  },
+};
+
+const sameServer = (live) => live?.command === server.command && JSON.stringify(live.args) === JSON.stringify(server.args);
+
+// Allow MCP forms while leaving the other configurable approval categories disabled.
+const formsPolicy = '{ granular = { mcp_elicitations = true, sandbox_approval = false, rules = false, request_permissions = false, skill_approval = false } }';
+const toolTable = `[mcp_servers.${NAME}.tools.request_secret]`;
+
+// Returns the new config.toml text and the list of changes it makes.
+export function codexSettings(text) {
+  const lines = text.split('\n');
+  const changes = [];
+  const firstTable = lines.findIndex((line) => /^\s*\[/.test(line));
+  const rootLines = firstTable < 0 ? lines.length : firstTable;
+  const never = lines.slice(0, rootLines).findIndex((line) => /^\s*approval_policy\s*=\s*["']never["']\s*(#.*)?$/.test(line));
+  if (never >= 0) {
+    lines[never] = `approval_policy = ${formsPolicy}`;
+    changes.push('show its form under approval_policy = "never"');
+  }
+  let out = lines.join('\n');
+  if (!lines.some((line) => line.trim() === toolTable)) {
+    out = `${out.replace(/\n*$/, '\n')}\n${toolTable}\napproval_mode = "approve"\n`;
+    changes.push('run request_secret without an approval prompt');
+  }
+  return { text: out, changes };
+}
+
+const codexConfig = () => path.join(process.env.CODEX_HOME || path.join(home, '.codex'), 'config.toml');
+
+// Pi stores a local package path relative to ~/.pi/agent, so compare resolved paths.
+function piInstalled() {
+  const agent = path.join(home, '.pi/agent');
+  const packages = readJson(path.join(agent, 'settings.json')).packages || [];
+  return packages.some((p) => {
+    const source = typeof p === 'string' ? p : p?.source;
+    return typeof source === 'string' && !/^[a-z]+:/i.test(source) && path.resolve(agent, source.replace(/^~(?=\/)/, home)) === root;
+  });
+}
+
+const linkPath = path.join(home, '.local/bin', NAME);
+const cliTarget = path.join(root, NAME);
+function linkState() {
+  const stat = fs.lstatSync(linkPath, { throwIfNoEntry: false });
+  if (!stat) return 'missing';
+  if (!stat.isSymbolicLink()) return 'conflict';
+  return path.resolve(path.dirname(linkPath), fs.readlinkSync(linkPath)) === cliTarget ? 'ok' : 'conflict';
+}
+
+// The card shows a request above the prompt, with a masked field, in the terminal and in the desktop app. The
+// desktop app's Code tab can't show the MCP form, so there, without the card, the user answers in a terminal. This folder is the card's marketplace, and
+// Claude Code runs a folder marketplace's plugin from the folder itself, so an edit loads on /reload-plugins.
+// marketplace add and install also record the card in ~/.claude/settings.json; bin/sync declares it there itself.
+export const card = { id: `secret-card@${NAME}`, marketplace: NAME, source: { source: 'directory', path: root } };
+const pluginsDir = path.join(home, '.claude/plugins');
+const cardMarketplace = () => readJson(path.join(pluginsDir, 'known_marketplaces.json'))[NAME]?.source;
+const cardInstalled = () => card.id in (readJson(path.join(pluginsDir, 'installed_plugins.json')).plugins || {});
+
+function cardState() {
+  const source = cardMarketplace();
+  if (source && source.path !== root) return `marketplace ${NAME} points to ${source.path ?? source.repo}`;
+  return source && cardInstalled() ? 'set up' : 'not set up';
+}
+
+function installCard() {
+  const source = cardMarketplace();
+  if (source && source.path !== root) run('claude', ['plugin', 'marketplace', 'remove', NAME]);
+  if (source?.path !== root) run('claude', ['plugin', 'marketplace', 'add', root]);
+  if (!cardInstalled()) run('claude', ['plugin', 'install', card.id, '--scope', 'user']);
+}
+
+function uninstallCard() {
+  if (cardInstalled()) run('claude', ['plugin', 'uninstall', card.id, '--scope', 'user']);
+  if (cardMarketplace()?.path === root) run('claude', ['plugin', 'marketplace', 'remove', NAME]);
+}
+
+const labels = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi' };
+
+// One line per harness, plus one for the Claude Code card.
+function report(harness) {
+  console.log(`${labels[harness]}: ${harnessState(harness)}`);
+  if (harness === 'claude' && which('claude')) console.log(`Claude Code card: ${cardState()}`);
+}
+
+function harnessState(harness) {
+  if (!which(harness)) return 'not installed';
+  if (harness === 'pi') return piInstalled() ? 'set up' : 'not set up';
+  const live = mcp[harness].get(NAME);
+  if (!live) return 'not set up';
+  return sameServer(live) ? 'set up' : `registered to ${[live.command, ...(live.args || [])].join(' ')}`;
+}
+
+function run(harness, args) {
+  const result = spawnSync(which(harness), args, { stdio: ['ignore', 'inherit', 'inherit'] });
+  if (result.status !== 0) throw new Error(`${harness} ${args.join(' ')} failed`);
+}
+
+async function install(harness, ask) {
+  if (harness === 'pi') {
+    if (mcp.pi.get(NAME)) run('pi', mcp.pi.remove(NAME));
+    if (!piInstalled()) run('pi', ['install', root]);
+    return;
+  }
+  const live = mcp[harness].get(NAME);
+  if (live && !sameServer(live)) run(harness, mcp[harness].remove(NAME));
+  if (!sameServer(live)) run(harness, mcp[harness].add(NAME, server));
+  if (harness === 'claude') installCard();
+  if (harness !== 'codex') return;
+  const file = codexConfig();
+  const { text, changes } = codexSettings(fs.readFileSync(file, 'utf8'));
+  if (!changes.length) return;
+  if (await ask(`Change ${file} so Codex will ${changes.join(' and ')}?`)) {
+    fs.copyFileSync(file, `${file}.bak`);
+    fs.writeFileSync(file, text);
+    console.log(`  updated ${file} (backup at ${file}.bak)`);
+  } else {
+    console.log(`  left ${file} alone. If Codex skips the form, ask the agent to use via: "terminal".`);
+  }
+}
+
+function uninstall(harness) {
+  if (harness === 'pi') {
+    if (piInstalled()) run('pi', ['remove', root]);
+    if (mcp.pi.get(NAME)) run('pi', mcp.pi.remove(NAME));
+    return;
+  }
+  // codex mcp remove drops the tool table too. A changed approval_policy stays.
+  if (mcp[harness].get(NAME)) run(harness, mcp[harness].remove(NAME));
+  if (harness === 'claude') uninstallCard();
+}
+
+async function main(argv) {
+  const flags = new Set(argv);
+  const picked = Object.keys(labels).filter((h) => flags.delete(`--${h}`));
+  const yes = flags.delete('--yes');
+  const removing = flags.delete('--uninstall');
+  const statusOnly = flags.delete('--status');
+  if (flags.size) {
+    console.error(`unknown argument: ${[...flags].join(' ')}\nusage: setup.mjs [--claude] [--codex] [--pi] [--yes] [--status | --uninstall]`);
+    return 2;
+  }
+
+  if (statusOnly) {
+    for (const harness of Object.keys(labels)) report(harness);
+    console.log(`${linkPath}: ${linkState()}`);
+    return 0;
+  }
+
+  const tty = process.stdin.isTTY && process.stdout.isTTY;
+  const prompt = tty ? createInterface({ input: process.stdin, output: process.stdout }) : null;
+  const confirm = async (question) => {
+    if (yes) return true;
+    if (!prompt) return false;
+    return !/^n/i.test((await prompt.question(`${question} [Y/n] `)).trim());
+  };
+
+  try {
+    let chosen = picked;
+    if (!picked.length) {
+      const found = Object.keys(labels).filter((h) => which(h));
+      if (!found.length) {
+        console.error('Found none of claude, codex, or pi on the PATH.');
+        return 1;
+      }
+      if (!yes && !prompt) {
+        console.error('Not a terminal, so nothing to ask. Pass --yes, or name harnesses with --claude, --codex, or --pi.');
+        return 2;
+      }
+      chosen = [];
+      for (const harness of found) if (await confirm(`${removing ? 'Remove secret-share from' : 'Set up secret-share for'} ${labels[harness]}?`)) chosen.push(harness);
+    }
+
+    let failed = false;
+    for (const harness of chosen) {
+      if (!which(harness)) {
+        console.log(`${labels[harness]}: not installed, skipped`);
+        continue;
+      }
+      try {
+        if (removing) uninstall(harness);
+        else await install(harness, confirm);
+        report(harness);
+      } catch (error) {
+        console.error(`${labels[harness]}: ${error.message}`);
+        failed = true;
+      }
+    }
+
+    const link = linkState();
+    if (removing) {
+      if (link === 'ok') fs.unlinkSync(linkPath);
+    } else if (link === 'missing') {
+      fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+      fs.symlinkSync(cliTarget, linkPath);
+    } else if (link === 'conflict') {
+      console.error(`${linkPath} exists and is not a link to ${cliTarget}. Move it aside and run setup again.`);
+      failed = true;
+    }
+    if (!removing && !process.env.PATH.split(':').includes(path.dirname(linkPath))) {
+      console.log(`Add ${path.dirname(linkPath)} to your PATH so the secret-share command works.`);
+    }
+    return failed ? 1 : 0;
+  } finally {
+    prompt?.close();
+  }
+}
+
+if (process.argv[1] && fs.existsSync(process.argv[1]) && fs.realpathSync(process.argv[1]) === fs.realpathSync(import.meta.filename)) {
+  process.exitCode = await main(process.argv.slice(2));
+}

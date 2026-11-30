@@ -1,0 +1,12 @@
+{
+  "name": "secret-share",
+  "metadata": { "description": "Masked secret entry for coding agents." },
+  "owner": { "name": "adreastrian" },
+  "plugins": [
+    {
+      "name": "secret-card",
+      "source": "./claude-card",
+      "description": "Shows secret-share requests as a card above the prompt, with a masked field."
+    }
+  ]
+}

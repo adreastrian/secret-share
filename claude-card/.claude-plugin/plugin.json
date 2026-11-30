@@ -1,0 +1,7 @@
+{
+  "name": "secret-card",
+  "version": "0.1.0",
+  "description": "Shows secret-share requests as a card above the prompt, with a masked field.",
+  "author": { "name": "Mahmudul Hasan", "url": "https://github.com/adreastrian" },
+  "types": "./types/index.d.ts"
+}
