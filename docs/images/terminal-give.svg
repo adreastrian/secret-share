@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="406" height="149" viewBox="0 0 406 149">
+<rect width="100%" height="100%" rx="8" fill="#1e1e1e"/>
+<circle cx="18" cy="16" r="5.5" fill="#ff5f57"/><circle cx="36" cy="16" r="5.5" fill="#febc2e"/><circle cx="54" cy="16" r="5.5" fill="#28c840"/>
+<g font-family="SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14">
+<text x="18.0" y="50" fill="#d4d4d4" textLength="235.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">$ secret-share give 5353c44b</text>
+<text x="18.0" y="69" fill="#d4d4d4" textLength="100.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">GitHub token</text>
+<text x="18.0" y="88" fill="#d4d4d4" textLength="210.0" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Push the v1.4 release tag</text>
+<text x="18.0" y="107" fill="#d4d4d4" textLength="134.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Secret (hidden):</text>
+<text x="18.0" y="126" fill="#d4d4d4" textLength="369.6" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Saved. The agent can read it for 15 minutes.</text>
+</g></svg>

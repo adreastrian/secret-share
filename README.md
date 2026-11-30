@@ -1,11 +1,10 @@
 # Secret Share
 
 Give a coding agent a password, token, or key without pasting it into chat.
-The agent receives the path to a private temporary file and can pass the file
-to the command that needs the value.
+You type the value into a masked field, and the agent gets the path to a
+private file that holds it for 15 minutes.
 
-Secret Share runs on macOS and Linux with Node.js 20.11 or later. On Linux it
-uses the per-user runtime directory at `/run/user/<uid>`.
+Secret Share runs on macOS and Linux with Node.js 20.11 or later.
 
 ## Install
 
@@ -15,52 +14,68 @@ cd secret-share
 ./setup.mjs
 ```
 
-Setup checks every installed app by default. Use the arrow keys to move, Space
-to uncheck an app, and Enter to confirm. Setup links `secret-share` into
-`~/.local/bin`. Keep the checkout in place and add that directory to your
-`PATH` if needed.
+Setup offers every installed app: Claude Code, Codex, and Pi. Press Space to
+uncheck one and Enter to confirm. Setup links `secret-share` into
+`~/.local/bin`, so keep the checkout in place and put that folder on your
+`PATH`.
 
-To select an app directly, pass `--claude`, `--codex`, or `--pi`. To set up all
-installed apps without prompts, pass `--yes`. This also accepts any Codex
-approval policy change that setup proposes. In interactive setup, you can
-decline the change and use the terminal prompt.
+| Flag | What it does |
+| --- | --- |
+| `--claude`, `--codex`, `--pi` | Sets up one app. |
+| `--yes` | Sets up every installed app without prompts, including the Codex approval change. |
+| `--status` | Shows what is set up. |
+| `--uninstall` | Removes what setup added. |
+| `--font` | Turns Nerd Font icons on or off in terminal prompts. |
 
-Use `./setup.mjs --status` to check the installation or
-`./setup.mjs --uninstall` to remove it.
+## What you see
 
-## Choose terminal icons
+To try it, ask your agent to call `request_secret` for a made-up value.
 
-Setup shows a shield sample the first time. If it looks like a shield, answer
-yes to enable Nerd Font icons. If it’s missing or looks like a box, press Enter
-to keep plain text. To change your preference later, run `./setup.mjs --font`.
-The Claude desktop card uses SVG icons and needs no special font.
+### Claude Code
 
-## Try it
+A card appears above the prompt. Click the field, type or paste the value,
+and press Enter.
 
-Ask your agent to call `request_secret` for a made-up value. In Claude Code
-with the Secret Share card and in interactive Pi, enter the value in the masked
-field. In Pi, you can also run `/secret-share-demo` to test the prompt and
-delete the demo file immediately.
+![Claude Code card with a masked field, Save securely, and Decline](docs/images/claude-code-card.svg)
 
-In Codex, ask for `via: "terminal"` when you want masked input. Run the
-`secret-share give <id>` command the agent gives you in a terminal on the same
-machine. To decline a terminal request, run `secret-share decline <id>`.
+The Claude desktop app shows the same card. The app runs its own copy of
+Claude Code, which must be version 2.1.331 or later. To check it, run
+`ls ~/Library/Application\ Support/Claude/claude-code/`. If it's older,
+update the app and start a new session. If the window can't draw the card,
+the agent gives you a `secret-share give <id>` command to run in the app's
+Terminal panel.
+
+### Pi
+
+Pi asks in a masked prompt. To try it without the agent, run
+`/secret-share-demo`.
+
+![Pi prompt with the value masked as dots](docs/images/pi-prompt.svg)
+
+### Codex
+
+Codex asks in its inline form, which shows the value as you type.
+
+![Codex inline form with the value visible](docs/images/codex-form.svg)
+
+For masked input, ask the agent to use `via: "terminal"`, then run the
+command it gives you in a terminal on the same machine. To refuse, run
+`secret-share decline <id>`.
+
+![secret-share give reading the value with hidden input](docs/images/terminal-give.svg)
 
 ## Use the file
 
-Pass the file to the command that needs it and delete it when the command
-finishes. For example, an agent can give a password file to `sudo` without
-printing the password.
+Pass the file to the command that needs it, then delete it:
 
 ```sh
 sudo -S -p '' whoami < "$file"
 rm -f "$file"
 ```
 
-Only share a value with an agent you trust to use it. Secret Share keeps the
-value out of chat, but processes running as your user can read the temporary
-file. The MCP server sweeps expired files while it runs. If it exits first, the
-next Secret Share command cleans up files older than 15 minutes. Use
-`secret-share clear` to remove all saved values and pending requests.
+Secret Share keeps the value out of the chat, but any process running as your
+user can read the file. Share values only with an agent you trust. Files
+expire after 15 minutes, and `secret-share clear` removes every saved value
+and pending request.
 
 [MIT license](LICENSE)
