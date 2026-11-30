@@ -8,12 +8,13 @@
 // in a masked field above the prompt. Codex, and Claude Code without the card, still get the form.
 
 import { randomBytes } from 'node:crypto';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { readIconPreference } from './preferences.mjs';
+import { updateNotice } from './update.mjs';
 import { secretDir, sweep, savePath, requestPath, declinedPath, writeSecret, TTL_MS } from './store.mjs';
 
-const VERSION = '0.1.0';
+const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 let clientCapabilities = {};
 let nextId = 1;
 const pending = new Map();
@@ -29,6 +30,8 @@ function ask(method, params) {
 }
 
 function textResult(value, isError = false) {
+  const update = isError ? undefined : updateNotice();
+  if (update) value = { ...value, update };
   return { content: [{ type: 'text', text: JSON.stringify(value) }], structuredContent: value, isError };
 }
 
@@ -39,7 +42,8 @@ const requestSecretTool = {
     'Returns {status:"saved", file}: the private file holds the value and expires after 15 minutes. ' +
     'Read it only inside a command, for example `sudo -S -p "" <cmd> < "$file"` or `TOKEN="$(cat "$file")" <cmd>`, never print it, and `rm -f "$file"` when done. ' +
     'Returns {status:"waiting", id, command} when the user must enter it in a terminal: show the user the command, then call wait_secret with the id. ' +
-    'Returns {status:"declined"} or {status:"canceled"} when the user refuses.',
+    'Returns {status:"declined"} or {status:"canceled"} when the user refuses. ' +
+    'When a result has an "update" field, pass that sentence on to the user.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -203,3 +207,4 @@ lines.on('close', () => process.exit(0));
 
 sweep();
 setInterval(sweep, 60_000).unref();
+updateNotice();
