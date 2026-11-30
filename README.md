@@ -71,6 +71,20 @@ command it gives you in a terminal on the same machine. To refuse, run
 
 ![secret-share give reading the value with hidden input](docs/images/terminal-give.svg)
 
+## Update
+
+```sh
+secret-share update
+```
+
+This pulls the latest release into your checkout and sets your apps up again.
+Start a new agent session afterward.
+
+Once a day, Secret Share checks your checkout's git remote for a newer
+release. When one is out, the agent tells you the next time it asks for a
+secret. To turn the check off, run
+`touch ~/.config/secret-share/no-update-check`.
+
 ## Use the file
 
 Pass the file to the command that needs it, then delete it:

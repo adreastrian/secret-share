@@ -7,6 +7,7 @@
 //   setup.mjs --status                 show what is set up
 //   setup.mjs --uninstall [harnesses]  remove it again
 //   setup.mjs --font                   change the terminal icon preference
+//   setup.mjs --refresh                set up again the apps already set up from this folder, without asking
 //
 // Claude Code and Codex get the MCP server, which asks in their inline form. Claude Code also gets the card in
 // claude-card/, which asks in a masked field instead, in the terminal and in the desktop app's Code tab. Pi gets its own extension, which asks in a masked prompt.
@@ -251,9 +252,10 @@ async function main(argv) {
   const removing = flags.delete('--uninstall');
   const statusOnly = flags.delete('--status');
   const fontOnly = flags.delete('--font');
-  if (flags.size || (fontOnly && (picked.length || yes || removing || statusOnly))) {
+  const refresh = flags.delete('--refresh');
+  if (flags.size || ((fontOnly || refresh) && (picked.length || yes || removing || statusOnly)) || (fontOnly && refresh)) {
     if (flags.size) console.error(`unknown argument: ${[...flags].join(' ')}`);
-    console.error('usage: setup.mjs [--claude] [--codex] [--pi] [--yes] [--status | --uninstall]\n       setup.mjs --font');
+    console.error('usage: setup.mjs [--claude] [--codex] [--pi] [--yes] [--status | --uninstall]\n       setup.mjs --font\n       setup.mjs --refresh');
     return 2;
   }
 
@@ -270,8 +272,10 @@ async function main(argv) {
     return 2;
   }
 
-  let chosen = picked;
-  if (!fontOnly && !picked.length) {
+  // secret-share update runs this after a pull, in case a release changed how an app is wired.
+  let chosen = refresh ? Object.keys(labels).filter((harness) => which(harness) && harnessState(harness) === 'set up') : picked;
+  if (refresh && !chosen.length) return 0;
+  if (!fontOnly && !refresh && !picked.length) {
     const found = Object.keys(labels).filter((name) => which(name));
     if (!found.length) {
       console.error('Found none of claude, codex, or pi on the PATH.');
@@ -285,7 +289,7 @@ async function main(argv) {
     if (!chosen?.length) return 0;
   }
 
-  const prompt = tty && !yes ? createInterface({ input: process.stdin, output: process.stdout }) : null;
+  const prompt = tty && !yes && !refresh ? createInterface({ input: process.stdin, output: process.stdout }) : null;
   const confirm = async (question) => {
     if (yes) return true;
     if (!prompt) return false;

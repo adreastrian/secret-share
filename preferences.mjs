@@ -3,7 +3,8 @@ import { homedir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 
 const configHome = process.env.XDG_CONFIG_HOME;
-const file = join(configHome && isAbsolute(configHome) ? configHome : join(homedir(), '.config'), 'secret-share', 'icons');
+export const configDir = join(configHome && isAbsolute(configHome) ? configHome : join(homedir(), '.config'), 'secret-share');
+const file = join(configDir, 'icons');
 
 export const shieldIcon = '\u{f511}';
 

@@ -15,6 +15,7 @@ import {
 import { Type } from "typebox";
 import { readIconPreference, shieldIcon } from "../preferences.mjs";
 import { secretDir, sweep, TTL_MS, writeSecret } from "../store.mjs";
+import { updateNotice } from "../update.mjs";
 
 const ttlMinutes = TTL_MS / 60_000;
 const maxLength = 16_384;
@@ -156,7 +157,7 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "request_secret",
 		label: "Ask for a secret",
-		description: "Ask for a password, token, or key in Pi's masked prompt. Returns {status: 'saved', file} with only the path to a private temporary file, or a declined, canceled, or error status. Read the file only inside the command that needs it and delete it when done. Never print the value.",
+		description: "Ask for a password, token, or key in Pi's masked prompt. Returns {status: 'saved', file} with only the path to a private temporary file, or a declined, canceled, or error status. Read the file only inside the command that needs it and delete it when done. Never print the value. When a result has an 'update' field, pass that sentence on to the user.",
 		promptGuidelines: ["In Pi's interactive terminal, call request_secret with delivery: file. In other modes, run `secret-share request <label> <reason>`, give the user the command it prints, then run `secret-share wait <id>`."],
 		parameters: Type.Object({
 			label: Type.String({ minLength: 1, maxLength: 100, description: "What secret you need. Do not include its value." }),
@@ -165,7 +166,9 @@ export default function (pi: ExtensionAPI) {
 		}),
 		async execute(_id, { label, reason }, signal, _update, ctx) {
 			const result = await request(ctx, promptText(label), promptText(reason), signal);
-			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result, isError: result.status === "error" };
+			const update = result.status === "error" ? undefined : updateNotice();
+			const answer = update ? { ...result, update } : result;
+			return { content: [{ type: "text", text: JSON.stringify(answer) }], details: answer, isError: result.status === "error" };
 		},
 	});
 
