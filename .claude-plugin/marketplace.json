@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "secret-share",
-      "source": "./claude-card",
+      "source": "./claude-plugin",
       "description": "Shows secret-share requests as a card above the prompt, with a masked field."
     }
   ]

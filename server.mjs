@@ -4,7 +4,7 @@
 // request_secret asks the user for a secret and saves it to a file only this user can read (store.mjs picks the folder).
 // The agent gets the file path, never the value. Clients that support MCP elicitation show an inline
 // prompt. Other clients, or `via: "terminal"`, get a `secret-share give <id>` command for the user to run.
-// In Claude Code, the card plugin in claude-card/ asks for `via: "terminal"` and answers that command itself,
+// In Claude Code, the card plugin in claude-plugin/ asks for `via: "terminal"` and answers that command itself,
 // in a masked field above the prompt. Codex, and Claude Code without the card, still get the form.
 
 import { randomBytes } from 'node:crypto';

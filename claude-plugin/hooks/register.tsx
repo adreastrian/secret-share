@@ -345,6 +345,8 @@ export const register: Register = on => {
                 key="save"
                 label={current.isSaving ? 'Saving…' : 'Save securely'}
                 variant="primary"
+                // A terminal draws a button without plain as [ label ]. Plain drops the brackets and shows focus in reverse video.
+                plain={isTerminal ? true : undefined}
                 onPress={() => {
                   // field.tsx holds the text. A later saveAt asks it to post the text back.
                   current.error = undefined
@@ -367,8 +369,6 @@ export const register: Register = on => {
             ) : null}
             <Button key="decline" label="Decline" plain dimColor onPress={() => decline($, pending)} />
           </Box>
-          {/* The terminal presses a band's buttons from the keyboard: ctrl+x tab moves the focus to the card. */}
-          {isTerminal ? <Text dimColor>Enter saves · ctrl+x tab for buttons</Text> : null}
         </Box>
         <Box flexDirection="row" alignItems="center" columnGap="sm">
           {Svg ? <Svg source={LOCK} alt="Private" width={15} height={15} /> : null}
