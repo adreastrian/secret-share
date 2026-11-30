@@ -15,14 +15,25 @@ cd secret-share
 ./setup.mjs
 ```
 
-Select Claude Code, Codex, or Pi when prompted. Setup links `secret-share` into
+Setup checks every installed app by default. Use the arrow keys to move, Space
+to uncheck an app, and Enter to confirm. Setup links `secret-share` into
 `~/.local/bin`. Keep the checkout in place and add that directory to your
 `PATH` if needed.
 
-To select an app directly, pass `--claude`, `--codex`, or `--pi`. Use
-`./setup.mjs --status` to check the installation or `./setup.mjs --uninstall`
-to remove it. Setup asks before changing Codex's approval policy. You can
-decline and use the terminal prompt.
+To select an app directly, pass `--claude`, `--codex`, or `--pi`. To set up all
+installed apps without prompts, pass `--yes`. This also accepts any Codex
+approval policy change that setup proposes. In interactive setup, you can
+decline the change and use the terminal prompt.
+
+Use `./setup.mjs --status` to check the installation or
+`./setup.mjs --uninstall` to remove it.
+
+## Choose terminal icons
+
+Setup shows a shield sample the first time. If it looks like a shield, answer
+yes to enable Nerd Font icons. If it’s missing or looks like a box, press Enter
+to keep plain text. To change your preference later, run `./setup.mjs --font`.
+The Claude desktop card uses SVG icons and needs no special font.
 
 ## Try it
 

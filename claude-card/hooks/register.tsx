@@ -187,6 +187,7 @@ export const register: Register = on => {
       id: answer.id,
       label: typeof input.label === 'string' ? input.label : 'Secret',
       reason: typeof input.reason === 'string' ? input.reason : '',
+      nerdFontIcons: answer.nerdFontIcons === true,
     }
     card = null
     await update($, request, () => pending)
@@ -271,7 +272,7 @@ export const register: Register = on => {
     const Client = (e.surface === 'terminal' || e.surface === 'desktop') && 'Client' in elements ? elements.Client : undefined
     const Svg = e.surface !== 'terminal' && 'Svg' in elements ? elements.Svg : undefined
     const current = cardFor(pending.id)
-    current.drawsEye = e.surface === 'terminal'
+    current.drawsEye = e.surface === 'terminal' && pending.nerdFontIcons
     current.hasEye = Svg !== undefined || current.drawsEye
     // A terminal row is a whole line of the screen, so there the card packs its rows: no gap between them, the
     // reason beside the label, and the key hint beside the buttons. A taller card pushes the prompt off screen.
@@ -342,8 +343,7 @@ export const register: Register = on => {
         </Box>
         <Box flexDirection="row" alignItems="center" columnGap="sm">
           {Svg ? <Svg source={LOCK} alt="Private" width={15} height={15} /> : null}
-          {/* The terminal has no Svg: the Nerd Font shield-lock, as the server's MCP form draws it. */}
-          {isTerminal ? <Text dimColor>{SHIELD_LOCK_GLYPH}</Text> : null}
+          {isTerminal && pending.nerdFontIcons ? <Text dimColor>{SHIELD_LOCK_GLYPH}</Text> : null}
           <Text dimColor>Kept out of chat, in a private file this agent's commands can read for 15 minutes</Text>
         </Box>
       </Box>

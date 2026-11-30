@@ -33,8 +33,7 @@ const CHROME_EYE = 9
 const EYE_GLYPH = '\u{f441}'
 const EYE_CLOSED_GLYPH = '\u{f4c5}'
 const CHROME_GLYPH = 7
-// The columns at the region's right end that count as the eye. The terminal draws none: the card shows a
-// Show button instead, and the whole region is text.
+// The columns at the region's right end that count as the eye, when the field has one.
 const EYE_COLS = 5
 
 function insert(state: State, typed: string): State {
