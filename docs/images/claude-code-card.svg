@@ -191,6 +191,7 @@
 <path d="M22.2,102.5 L22.2,93.0 M22.2,102.5 L22.2,112.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
 <path d="M30.6,102.5 L30.6,93.0 M30.6,102.5 L30.6,112.0" stroke="#d4d4d4" stroke-width="1.2" fill="none" opacity="0.6"/>
 <text x="51.6" y="107" fill="rgb(148,148,148)" textLength="344.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Click here, then type or paste the secret</text>
+<text x="732.0" y="107" fill="rgb(148,148,148)" textLength="16.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">  </text>
 <path d="M769.8,102.5 L769.8,93.0 M769.8,102.5 L769.8,112.0" stroke="#d4d4d4" stroke-width="1.2" fill="none" opacity="0.6"/>
 <path d="M778.2,102.5 L778.2,93.0 M778.2,102.5 L778.2,112.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
 <path d="M22.2,121.5 L22.2,112.0 M22.2,121.5 L22.2,131.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
@@ -290,6 +291,7 @@
 <text x="471.6" y="145" fill="rgb(148,148,148)" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Enter saves · ctrl+x tab for buttons</text>
 <path d="M778.2,140.5 L778.2,131.0 M778.2,140.5 L778.2,150.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
 <path d="M22.2,159.5 L22.2,150.0 M22.2,159.5 L22.2,169.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
+<text x="26.4" y="164" fill="rgb(148,148,148)" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> </text>
 <text x="43.2" y="164" fill="rgb(148,148,148)" textLength="680.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Kept out of chat, in a private file this agent's commands can read for 15 minutes</text>
 <path d="M778.2,159.5 L778.2,150.0 M778.2,159.5 L778.2,169.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
 <path d="M26.4,178.5 Q22.2,178.5 22.2,169.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
@@ -567,4 +569,7 @@
 <path d="M761.4,235.5 L757.2,235.5 M761.4,235.5 L765.6,235.5" stroke="rgb(128,128,128)" stroke-width="1.2" fill="none"/>
 <path d="M769.8,235.5 L765.6,235.5 M769.8,235.5 L774.0,235.5" stroke="rgb(128,128,128)" stroke-width="1.2" fill="none"/>
 <path d="M778.2,235.5 L774.0,235.5 M778.2,235.5 L782.4,235.5" stroke="rgb(128,128,128)" stroke-width="1.2" fill="none"/>
-</g></svg>
+</g>
+<path transform="translate(740.40,107) scale(0.014,-0.014)" d="M798 620Q890 541 963 431Q980 406 980.0 375.0Q980 344 963 319Q890 209 798 130Q647 0 490.0 0.0Q333 0 182 130Q90 209 17 319Q0 344 0.0 375.0Q0 406 17 431Q90 541 182 620Q333 750 490.0 750.0Q647 750 798 620ZM95 379Q94 378 94.0 375.0Q94 372 95 371Q162 270 243 201Q368 94 490.0 94.0Q612 94 737 201Q818 270 885 371Q886 372 886.0 375.0Q886 378 885 379Q818 480 737 549Q612 656 490.0 656.0Q368 656 243 549Q162 480 95 379ZM490 250H487Q434 251 398.0 287.0Q362 323 362.0 375.0Q362 427 398.0 463.0Q434 499 487 500H490Q540 499 576.0 463.0Q612 427 612 375Q612 324 576.0 288.0Q540 252 490 250Z" fill="rgb(148,148,148)"/>
+<path transform="translate(26.40,164) scale(0.014,-0.014)" d="M471 858 799 752Q832 740 854.0 712.0Q876 684 876 648V428Q876 262 794 136Q698 -12 480 -104Q457 -114 438.0 -114.0Q419 -114 396 -104Q178 -12 82 136Q0 262 0 428V648Q0 684 22.0 712.0Q44 740 77 752L405 858Q427 864 438.0 864.0Q449 864 471 858ZM433 768 105 664Q94 660 94 648V428Q94 288 160 188Q241 64 433 -18Q434 -20 438.0 -20.0Q442 -20 443 -18Q635 64 716 188Q782 288 782 428V648Q782 660 771 664L443 768Q442 768 440.0 768.0Q438 768 438 770Q438 768 436.0 768.0Q434 768 433 768ZM532 460Q532 406 485 378V226Q486 206 472.0 192.0Q458 178 438.0 178.0Q418 178 404.0 192.0Q390 206 391 226V378Q344 406 344 460Q344 500 372.0 527.0Q400 554 438.0 554.0Q476 554 504.0 527.0Q532 500 532 460Z" fill="rgb(148,148,148)"/>
+</svg>

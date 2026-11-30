@@ -10,7 +10,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, rmSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { readIconPreference, shieldIcon } from './preferences.mjs';
+import { readIconPreference } from './preferences.mjs';
 import { secretDir, sweep, savePath, requestPath, declinedPath, writeSecret, TTL_MS } from './store.mjs';
 
 const VERSION = '0.1.0';
@@ -92,13 +92,13 @@ async function requestSecret({ label, reason, via = 'auto' }) {
   const id = newId();
 
   if (via !== 'terminal' && supportsInlinePrompt()) {
-    const icon = readIconPreference() === 'nerd-font' ? `${shieldIcon} ` : '';
     let response;
     try {
       response = await ask('elicitation/create', {
         mode: 'form',
         // Claude Code indents field descriptions. The note goes in the message so it lines up with the reason.
-        message: `${reason}\n\n${icon}Kept out of chat, in a private file this agent's commands can read for ${TTL_MS / 60000} minutes`,
+        // No Nerd Font icon: the client draws this message, and a GUI client such as the Codex app has no Nerd Font.
+        message: `${reason}\n\nKept out of chat, in a private file this agent's commands can read for ${TTL_MS / 60000} minutes`,
         requestedSchema: {
           type: 'object',
           properties: { secret: { type: 'string', title: label } },

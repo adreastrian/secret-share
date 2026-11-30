@@ -29,7 +29,7 @@ const BLINK_MS = 530
 const CHROME = 4
 const CHROME_EYE = 9
 // The terminal has no Svg, so there the field draws the eye itself: Nerd Font Octicons, the family of the
-// shield-lock glyph the server's MCP form shows. A space each side of it.
+// shield-lock glyph register.tsx draws. A space each side of it.
 const EYE_GLYPH = '\u{f441}'
 const EYE_CLOSED_GLYPH = '\u{f4c5}'
 const CHROME_GLYPH = 7
