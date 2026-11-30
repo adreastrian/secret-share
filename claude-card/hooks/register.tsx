@@ -11,7 +11,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { SecretRequest } from '../types'
 
-const request = atom({ plugin: 'secret-card', key: 'request' } as const, null)
+const request = atom({ plugin: 'secret-share', key: 'request' } as const, null)
 
 const REQUEST_TOOL = 'mcp__secret-share__request_secret'
 const WAIT_TOOL = 'mcp__secret-share__wait_secret'

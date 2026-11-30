@@ -4,7 +4,7 @@
   "owner": { "name": "adreastrian" },
   "plugins": [
     {
-      "name": "secret-card",
+      "name": "secret-share",
       "source": "./claude-card",
       "description": "Shows secret-share requests as a card above the prompt, with a masked field."
     }
