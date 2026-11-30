@@ -38,7 +38,14 @@ and press Enter.
 
 ![Claude Code card with a masked field, Save securely, and Decline](docs/images/claude-code-card.svg)
 
-The Claude desktop app shows the same card. The app runs its own copy of
+The terminal icons need a Nerd Font. To turn them on, run `./setup.mjs --font`.
+Without them, the card shows a **Show** button in place of the eye.
+
+The Claude desktop app shows the same card.
+
+![Claude desktop card with an eye icon in the field and a lock beside the note](docs/images/claude-desktop-card.png)
+
+The app runs its own copy of
 Claude Code, which must be version 2.1.331 or later. To check it, run
 `ls ~/Library/Application\ Support/Claude/claude-code/`. If it's older,
 update the app and start a new session. If the window can't draw the card,
