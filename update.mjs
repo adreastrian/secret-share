@@ -5,7 +5,7 @@
 // in package.json on disk, so the notice stops once `secret-share update` pulls the release.
 // To turn the check off, create the file no-update-check in the config folder.
 //
-// To release, bump the version in package.json and claude-card/.claude-plugin/plugin.json, merge to main, then
+// To release, bump the version in package.json and claude-plugin/.claude-plugin/plugin.json, merge to main, then
 // push a tag vX.Y.Z on that commit.
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

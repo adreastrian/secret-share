@@ -286,9 +286,8 @@
 <path d="M765.6,121.5 Q769.8,121.5 769.8,112.0" stroke="#d4d4d4" stroke-width="1.2" fill="none" opacity="0.6"/>
 <path d="M778.2,121.5 L778.2,112.0 M778.2,121.5 L778.2,131.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
 <path d="M22.2,140.5 L22.2,131.0 M22.2,140.5 L22.2,150.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
-<text x="26.4" y="145" fill="rgb(175,215,255)" font-weight="bold" textLength="142.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">[ Save securely ]</text>
-<text x="186.0" y="145" fill="rgb(148,148,148)" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Decline</text>
-<text x="471.6" y="145" fill="rgb(148,148,148)" textLength="302.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Enter saves · ctrl+x tab for buttons</text>
+<text x="26.4" y="145" fill="#d4d4d4" textLength="109.2" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Save securely</text>
+<text x="152.4" y="145" fill="rgb(148,148,148)" textLength="58.8" lengthAdjust="spacingAndGlyphs" xml:space="preserve">Decline</text>
 <path d="M778.2,140.5 L778.2,131.0 M778.2,140.5 L778.2,150.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
 <path d="M22.2,159.5 L22.2,150.0 M22.2,159.5 L22.2,169.0" stroke="#d4d4d4" stroke-width="1.2" fill="none"/>
 <text x="26.4" y="164" fill="rgb(148,148,148)" textLength="8.4" lengthAdjust="spacingAndGlyphs" xml:space="preserve"> </text>

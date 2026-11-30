@@ -10,7 +10,7 @@
 //   setup.mjs --refresh                set up again the apps already set up from this folder, without asking
 //
 // Claude Code and Codex get the MCP server, which asks in their inline form. Claude Code also gets the card in
-// claude-card/, which asks in a masked field instead, in the terminal and in the desktop app's Code tab. Pi gets its own extension, which asks in a masked prompt.
+// claude-plugin/, which asks in a masked field instead, in the terminal and in the desktop app's Code tab. Pi gets its own extension, which asks in a masked prompt.
 // ~/.local/bin/secret-share links to the CLI, which answers from any terminal.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';

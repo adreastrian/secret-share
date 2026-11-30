@@ -1,6 +1,6 @@
 {
   "name": "secret-share",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Hand a password, token, or key to a coding agent without the value entering the chat.",
   "license": "MIT",
