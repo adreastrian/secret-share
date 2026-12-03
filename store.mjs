@@ -3,6 +3,7 @@
 // Linux keeps them in /run/user/<uid>, a per-user tmpfs. macOS has no per-user tmpfs, so it uses the
 // per-user temp folder (getconf DARWIN_USER_TEMP_DIR), which is on disk but readable only by this user.
 import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { chmodSync, lstatSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -36,9 +37,14 @@ export const requestPath = (id) => join(secretDir(), `${id}.request`);
 export const declinedPath = (id) => join(secretDir(), `${id}.declined`);
 
 export function writeSecret(id, value, dest = savePath(id)) {
-  const tmp = `${dest}.${process.pid}.tmp`;
+  const tmp = `${dest}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`;
   writeFileSync(tmp, value, { mode: 0o600, flag: 'wx' });
-  renameSync(tmp, dest);
+  try {
+    renameSync(tmp, dest);
+  } catch (error) {
+    rmSync(tmp, { force: true });
+    throw error;
+  }
   return dest;
 }
 
@@ -51,7 +57,11 @@ export function sweep(now = Date.now()) {
   }
   for (const name of readdirSync(dir)) {
     const file = join(dir, name);
-    const stat = lstatSync(file, { throwIfNoEntry: false });
-    if (stat && now - stat.mtimeMs > TTL_MS) rmSync(file, { force: true });
+    try {
+      const stat = lstatSync(file, { throwIfNoEntry: false });
+      if (stat && !stat.isDirectory() && now - stat.mtimeMs > TTL_MS) rmSync(file, { force: true });
+    } catch {
+      // One unreadable or stray entry should not stop expired secrets from being swept.
+    }
   }
 }

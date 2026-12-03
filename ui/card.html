@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Share</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--color-background-primary, #ffffff);
+    --bg-input: var(--color-background-secondary, #f7f7f5);
+    --bg-hover: var(--color-background-tertiary, #eeeeeb);
+    --bg-primary-btn: var(--color-background-inverse, #1f1e1d);
+    --fg: var(--color-text-primary, #1f1e1d);
+    --fg-muted: var(--color-text-secondary, #5e5d59);
+    --fg-subtle: var(--color-text-tertiary, #73726c);
+    --fg-primary-btn: var(--color-text-inverse, #ffffff);
+    --fg-danger: var(--color-text-danger, #c43d3d);
+    --fg-success: var(--color-text-success, #237a4b);
+    --border: var(--color-border-primary, #dfdfd9);
+    --border-strong: var(--color-border-secondary, #c6c5be);
+    --ring: var(--color-ring-primary, #2563eb);
+    --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: var(--color-background-primary, #1d1d1b);
+      --bg-input: var(--color-background-secondary, #262624);
+      --bg-hover: var(--color-background-tertiary, #30302d);
+      --bg-primary-btn: var(--color-background-inverse, #ecebe6);
+      --fg: var(--color-text-primary, #ecebe6);
+      --fg-muted: var(--color-text-secondary, #a3a29b);
+      --fg-subtle: var(--color-text-tertiary, #8a8982);
+      --fg-primary-btn: var(--color-text-inverse, #1d1d1b);
+      --fg-danger: var(--color-text-danger, #f27474);
+      --fg-success: var(--color-text-success, #54c283);
+      --border: var(--color-border-primary, #353531);
+      --border-strong: var(--color-border-secondary, #4a4a44);
+      --ring: var(--color-ring-primary, #60a5fa);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: var(--color-background-primary, #1d1d1b);
+    --bg-input: var(--color-background-secondary, #262624);
+    --bg-hover: var(--color-background-tertiary, #30302d);
+    --bg-primary-btn: var(--color-background-inverse, #ecebe6);
+    --fg: var(--color-text-primary, #ecebe6);
+    --fg-muted: var(--color-text-secondary, #a3a29b);
+    --fg-subtle: var(--color-text-tertiary, #8a8982);
+    --fg-primary-btn: var(--color-text-inverse, #1d1d1b);
+    --fg-danger: var(--color-text-danger, #f27474);
+    --fg-success: var(--color-text-success, #54c283);
+    --border: var(--color-border-primary, #353531);
+    --border-strong: var(--color-border-secondary, #4a4a44);
+    --ring: var(--color-ring-primary, #60a5fa);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg);
+    word-break: break-word;
+  }
+
+  .reason {
+    font-size: 13px;
+    color: var(--fg-muted);
+    word-break: break-word;
+  }
+
+  .field-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .field {
+    width: 100%;
+    height: 36px;
+    padding: 0 38px 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-input);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+  }
+
+  .field:focus {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 22%, transparent);
+  }
+
+  .field.has-error {
+    border-color: var(--fg-danger);
+  }
+
+  .field:disabled {
+    opacity: 0.6;
+  }
+
+  .eye {
+    position: absolute;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--fg-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .eye:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--fg);
+  }
+
+  .eye:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+
+  .eye svg, .lock-icon {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+  .error {
+    font-size: 12px;
+    color: var(--fg-danger);
+    margin-top: -4px;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 8px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: opacity 120ms ease, background 120ms ease;
+  }
+
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  .btn-primary {
+    background: var(--bg-primary-btn);
+    color: var(--fg-primary-btn);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--fg-muted);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--bg-hover);
+    color: var(--fg);
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--fg-subtle);
+  }
+
+  .lock-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--fg-muted);
+  }
+
+  .status.saved {
+    color: var(--fg-success);
+  }
+
+  .status strong {
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="header" id="header">
+    <div class="label" id="label">Secret</div>
+    <div class="reason hidden" id="reason"></div>
+  </div>
+
+  <div id="form-area">
+    <div style="display:flex;flex-direction:column;gap:11px;">
+      <div class="field-wrap">
+        <input
+          id="input"
+          class="field"
+          type="password"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Type or paste the secret"
+          aria-label="Secret value"
+        >
+        <button id="toggle" class="eye" type="button" aria-label="Show secret" aria-pressed="false" title="Show secret">
+          <svg id="eye-open" viewBox="0 0 256 256" aria-hidden="true"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/></svg>
+          <svg id="eye-closed" class="hidden" viewBox="0 0 256 256" aria-hidden="true"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z"/></svg>
+        </button>
+      </div>
+
+      <div id="error" class="error hidden" role="alert"></div>
+
+      <div class="actions">
+        <button id="save" class="btn btn-primary" type="button">Save securely</button>
+        <button id="decline" class="btn btn-ghost" type="button">Decline</button>
+      </div>
+
+      <div class="footer">
+        <svg class="lock-icon" viewBox="0 0 256 256" aria-hidden="true"><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"/></svg>
+        <span id="note">Kept out of chat, in a private file this agent's commands can read for 15 minutes</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="status" class="status hidden" role="status"></div>
+</div>
+
+<script>
+(() => {
+  const PROTOCOL_VERSION = '2026-01-26';
+  const labelEl = document.getElementById('label');
+  const reasonEl = document.getElementById('reason');
+  const formArea = document.getElementById('form-area');
+  const inputEl = document.getElementById('input');
+  const toggleBtn = document.getElementById('toggle');
+  const eyeOpen = document.getElementById('eye-open');
+  const eyeClosed = document.getElementById('eye-closed');
+  const errorEl = document.getElementById('error');
+  const saveBtn = document.getElementById('save');
+  const declineBtn = document.getElementById('decline');
+  const noteEl = document.getElementById('note');
+  const statusEl = document.getElementById('status');
+
+  const pending = new Map();
+  let nextId = 1;
+  let requestId = null;
+  let labelText = 'Secret';
+  let busy = false;
+  let settled = false;
+  let lastHeight = 0;
+
+  function post(message) {
+    window.parent.postMessage({ jsonrpc: '2.0', ...message }, '*');
+  }
+
+  function request(method, params) {
+    const id = nextId++;
+    post({ id, method, params });
+    return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
+  }
+
+  function notify(method, params) {
+    post({ method, params });
+  }
+
+  function notifySize() {
+    const height = Math.ceil(document.getElementById('card').getBoundingClientRect().height);
+    const width = Math.ceil(document.documentElement.clientWidth);
+    if (height > 0 && height !== lastHeight) {
+      lastHeight = height;
+      notify('ui/notifications/size-changed', { width, height });
+    }
+  }
+
+  function applyHostContext(ctx) {
+    if (!ctx || typeof ctx !== 'object') return;
+    if (ctx.theme === 'dark' || ctx.theme === 'light') {
+      document.documentElement.dataset.theme = ctx.theme;
+    }
+    const vars = ctx.styles?.variables;
+    if (vars && typeof vars === 'object') {
+      for (const [key, value] of Object.entries(vars)) {
+        if (typeof key === 'string' && key.startsWith('--') && typeof value === 'string') {
+          document.documentElement.style.setProperty(key, value);
+        }
+      }
+    }
+    if (typeof ctx.styles?.css?.fonts === 'string' && ctx.styles.css.fonts.trim()) {
+      let style = document.getElementById('host-fonts');
+      if (!style) {
+        style = document.createElement('style');
+        style.id = 'host-fonts';
+        document.head.appendChild(style);
+      }
+      style.textContent = ctx.styles.css.fonts;
+    }
+  }
+
+  function setError(message) {
+    errorEl.textContent = message || '';
+    errorEl.classList.toggle('hidden', !message);
+    inputEl.classList.toggle('has-error', Boolean(message));
+    notifySize();
+  }
+
+  function setBusy(on) {
+    busy = on;
+    inputEl.disabled = on;
+    toggleBtn.disabled = on;
+    saveBtn.disabled = on;
+    declineBtn.disabled = on;
+    saveBtn.textContent = on ? 'Saving…' : 'Save securely';
+  }
+
+  function showStatus(kind, message) {
+    settled = true;
+    inputEl.value = '';
+    setError('');
+    formArea.classList.add('hidden');
+    statusEl.className = `status ${kind}`;
+    statusEl.textContent = message;
+    statusEl.classList.remove('hidden');
+    notifySize();
+  }
+
+  function parseToolPayload(result) {
+    if (result?.structuredContent && typeof result.structuredContent === 'object') {
+      return result.structuredContent;
+    }
+    const text = result?.content?.find?.((item) => item.type === 'text')?.text;
+    if (typeof text !== 'string') return null;
+    try {
+      const parsed = JSON.parse(text);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function applyDetails({ id, label, reason, ttlMinutes, status }) {
+    if (typeof label === 'string' && label.trim()) {
+      labelText = label.trim();
+      labelEl.textContent = labelText;
+    }
+    if (typeof reason === 'string' && reason.trim()) {
+      reasonEl.textContent = reason.trim();
+      reasonEl.classList.remove('hidden');
+    }
+    if (typeof ttlMinutes === 'number' && Number.isFinite(ttlMinutes) && ttlMinutes > 0) {
+      noteEl.textContent = `Kept out of chat, in a private file this agent's commands can read for ${ttlMinutes} minutes`;
+    }
+    if (typeof id === 'string' && /^[0-9a-f]{8}$/.test(id)) {
+      requestId = id;
+    }
+    if (status === 'saved') {
+      showStatus('saved', `Saved ${labelText}. Kept out of chat in a private file.`);
+    } else if (status === 'declined') {
+      showStatus('declined', `Declined ${labelText}.`);
+    } else if (status === 'canceled') {
+      showStatus('declined', `Canceled ${labelText}.`);
+    } else if (status === 'expired') {
+      showStatus('declined', `Request for ${labelText} expired.`);
+    }
+    notifySize();
+  }
+
+  async function callServerTool(name, args) {
+    const result = await request('tools/call', { name, arguments: args });
+    return { raw: result, data: parseToolPayload(result) };
+  }
+
+  async function syncStatus() {
+    if (!requestId || settled) return;
+    try {
+      const { data } = await callServerTool('secret_status', { id: requestId });
+      if (data?.status && data.status !== 'waiting') {
+        applyDetails({ status: data.status });
+      }
+    } catch {
+      // Leave the form open if the host cannot check status.
+    }
+  }
+
+  async function submit() {
+    if (busy || settled || !requestId) return;
+    const cleaned = inputEl.value.replace(/[\r\n]+$/, '');
+    if (cleaned === '') {
+      setError('Enter the secret first.');
+      inputEl.focus();
+      return;
+    }
+    if (/[\r\n]/.test(cleaned)) {
+      setError('Enter the secret on one line.');
+      inputEl.focus();
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      const { raw, data } = await callServerTool('submit_secret', { id: requestId, secret: cleaned });
+      if (data?.status === 'saved') {
+        showStatus('saved', `Saved ${labelText}. Kept out of chat in a private file.`);
+        return;
+      }
+      if (data?.status === 'declined' || data?.status === 'expired') {
+        applyDetails({ status: data.status });
+        return;
+      }
+      setBusy(false);
+      setError(data?.error || (raw?.isError ? 'Could not save the secret.' : 'Unexpected response.'));
+    } catch (err) {
+      setBusy(false);
+      setError(err?.message || 'Could not save the secret.');
+    }
+  }
+
+  async function decline() {
+    if (busy || settled || !requestId) return;
+    setError('');
+    setBusy(true);
+    try {
+      const { data } = await callServerTool('decline_secret', { id: requestId });
+      applyDetails({ status: data?.status || 'declined' });
+    } catch (err) {
+      setBusy(false);
+      setError(err?.message || 'Could not decline the request.');
+    }
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    const showing = inputEl.type === 'text';
+    inputEl.type = showing ? 'password' : 'text';
+    eyeOpen.classList.toggle('hidden', !showing);
+    eyeClosed.classList.toggle('hidden', showing);
+    toggleBtn.setAttribute('aria-pressed', String(!showing));
+    toggleBtn.setAttribute('aria-label', showing ? 'Show secret' : 'Hide secret');
+    toggleBtn.title = showing ? 'Show secret' : 'Hide secret';
+    inputEl.focus();
+  });
+
+  inputEl.addEventListener('input', () => {
+    if (!errorEl.classList.contains('hidden')) setError('');
+  });
+
+  inputEl.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      submit();
+    }
+  });
+
+  saveBtn.addEventListener('click', submit);
+  declineBtn.addEventListener('click', decline);
+
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object') return;
+
+    if (msg.method === 'ping' && msg.id !== undefined) {
+      post({ id: msg.id, result: {} });
+      return;
+    }
+
+    if (msg.method === undefined && msg.id !== undefined && pending.has(msg.id)) {
+      const waiter = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) waiter.reject(new Error(msg.error.message || 'Request failed'));
+      else waiter.resolve(msg.result);
+      return;
+    }
+
+    if (msg.method === 'ui/notifications/host-context-changed') {
+      applyHostContext(msg.params);
+      notifySize();
+    } else if (msg.method === 'ui/notifications/tool-input') {
+      const args = msg.params?.arguments;
+      if (args && typeof args === 'object') applyDetails(args);
+    } else if (msg.method === 'ui/notifications/tool-result') {
+      const payload = parseToolPayload(msg.params);
+      if (payload) {
+        applyDetails(payload);
+        if (payload.status === 'waiting') syncStatus();
+      }
+    } else if (msg.method === 'ui/notifications/tool-cancelled') {
+      if (!settled) showStatus('declined', `Canceled ${labelText}.`);
+    }
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(notifySize).observe(document.getElementById('card'));
+  }
+
+  (async () => {
+    try {
+      const init = await request('ui/initialize', {
+        protocolVersion: PROTOCOL_VERSION,
+        appInfo: { name: 'secret-share', version: '__VERSION__' },
+        appCapabilities: { availableDisplayModes: ['inline'] },
+      });
+      applyHostContext(init?.hostContext);
+      notify('ui/notifications/initialized', {});
+      notifySize();
+    } catch {
+      notifySize();
+    }
+  })();
+})();
+</script>
+</body>
+</html>

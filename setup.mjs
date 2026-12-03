@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-// Set up secret-share for Claude Code, Codex, and Pi on this machine.
+// Set up secret-share for Claude Code, Codex, Pi, and Antigravity on this machine.
 //
-//   setup.mjs                          select installed apps from a checklist
-//   setup.mjs --claude --codex --pi    set up only these
-//   setup.mjs --yes                    set up every installed harness, and change Codex settings, without asking
-//   setup.mjs --status                 show what is set up
-//   setup.mjs --uninstall [harnesses]  remove it again
-//   setup.mjs --font                   change the terminal icon preference
-//   setup.mjs --refresh                set up again the apps already set up from this folder, without asking
+//   setup.mjs                                 select installed apps from a checklist
+//   setup.mjs --claude --codex --pi --agy     set up only these
+//   setup.mjs --yes                           set up every installed harness, and change Codex settings, without asking
+//   setup.mjs --status                        show what is set up
+//   setup.mjs --uninstall [harnesses]         remove it again
+//   setup.mjs --font                          change the terminal icon preference
+//   setup.mjs --refresh                       set up again the apps already set up from this folder, without asking
 //
-// Claude Code and Codex get the MCP server, which asks in their inline form. Claude Code also gets the card in
-// claude-plugin/, which asks in a masked field instead, in the terminal and in the desktop app's Code tab. Pi gets its own extension, which asks in a masked prompt.
-// ~/.local/bin/secret-share links to the CLI, which answers from any terminal.
+// Claude Code, Codex, and Antigravity get the MCP server. Claude Code also gets the card in claude-plugin/, which
+// asks in a masked field in the terminal and in the desktop app's Code tab. Antigravity App shows an inline masked
+// card via MCP Apps, while Antigravity CLI uses the terminal CLI. Pi gets its own extension, which asks in a masked
+// prompt. ~/.local/bin/secret-share links to the CLI, which answers from any terminal.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -25,7 +26,12 @@ export const root = fs.realpathSync(import.meta.dirname);
 export const server = { command: 'node', args: [path.join(root, 'server.mjs')] };
 
 const home = os.homedir();
-const readJson = (file) => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {});
+const readJson = (file) => {
+  if (!fs.existsSync(file)) return {};
+  const text = fs.readFileSync(file, 'utf8').trim();
+  return text ? JSON.parse(text) : {};
+};
+const agyConfig = () => path.join(home, '.gemini/config/mcp_config.json');
 
 export function which(name) {
   const found = spawnSync('sh', ['-c', 'command -v "$1"', 'sh', name], { encoding: 'utf8' });
@@ -41,7 +47,9 @@ export const mcp = {
   },
   codex: {
     get: (name) => {
-      const result = spawnSync(which('codex'), ['mcp', 'get', name, '--json'], { encoding: 'utf8' });
+      const bin = which('codex');
+      if (!bin) return undefined;
+      const result = spawnSync(bin, ['mcp', 'get', name, '--json'], { encoding: 'utf8' });
       return result.status === 0 ? JSON.parse(result.stdout).transport : undefined;
     },
     add: (name, s) => ['mcp', 'add', name, '--', s.command, ...s.args],
@@ -52,7 +60,38 @@ export const mcp = {
     get: (name) => readJson(path.join(home, '.pi/agent/mcp.json')).mcpServers?.[name],
     remove: (name) => ['mcp', 'remove', name],
   },
+  agy: {
+    get: (name) => readJson(agyConfig()).mcpServers?.[name],
+    add: (name, s) => ['mcp', 'add', name, '--', s.command, ...s.args],
+    remove: (name) => ['mcp', 'remove', name],
+  },
 };
+
+// Give wait_secret room beyond Antigravity's 180-second default tool timeout, and load its two tools
+// eagerly so the agent can call request_secret without an extra schema read.
+export function agySettings(config) {
+  const entry = config?.mcpServers?.[NAME];
+  if (!entry || typeof entry !== 'object') return { config, changed: false };
+  const next = { ...entry };
+  let changed = false;
+  if (next.timeoutSeconds === undefined || next.timeoutSeconds === 0) {
+    next.timeoutSeconds = 630;
+    changed = true;
+  }
+  const tools = next.tools && typeof next.tools === 'object' ? { ...next.tools } : {};
+  for (const tool of ['request_secret', 'wait_secret']) {
+    if (tools[tool]?.eager === undefined) {
+      tools[tool] = { ...tools[tool], eager: true };
+      changed = true;
+    }
+  }
+  if (!changed) return { config, changed: false };
+  next.tools = tools;
+  return {
+    config: { ...config, mcpServers: { ...config.mcpServers, [NAME]: next } },
+    changed: true,
+  };
+}
 
 const sameServer = (live) => live?.command === server.command && JSON.stringify(live.args) === JSON.stringify(server.args);
 
@@ -147,7 +186,7 @@ function uninstallCard() {
   if (cardMarketplace()?.path === root) run('claude', ['plugin', 'marketplace', 'remove', NAME]);
 }
 
-const labels = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi' };
+const labels = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi', agy: 'Antigravity' };
 
 async function chooseHarnesses(found, removing) {
   const { stdin, stdout } = process;
@@ -181,6 +220,7 @@ async function chooseHarnesses(found, removing) {
       }
       const end = () => finish(null);
       function keypress(_text, key) {
+        if (!key) return;
         if (key.name === 'escape' || (key.ctrl && ['c', 'd'].includes(key.name))) return finish(null);
         if (key.name === 'return' || key.name === 'enter') return finish(found.filter((name) => selected.has(name)));
         if (key.name === 'up') cursor = (cursor + found.length - 1) % found.length;
@@ -223,7 +263,9 @@ function harnessState(harness) {
   if (harness === 'pi') return piInstalled() ? 'set up' : 'not set up';
   const live = mcp[harness].get(NAME);
   if (!live) return 'not set up';
-  return sameServer(live) ? 'set up' : `registered to ${[live.command, ...(live.args || [])].join(' ')}`;
+  if (!sameServer(live)) return `registered to ${[live.command, ...(live.args || [])].join(' ')}`;
+  if (harness === 'agy' && live.disabled) return 'disabled';
+  return 'set up';
 }
 
 function run(harness, args) {
@@ -240,10 +282,17 @@ async function install(harness, ask, refresh) {
   const live = mcp[harness].get(NAME);
   if (live && !sameServer(live)) run(harness, mcp[harness].remove(NAME));
   if (!sameServer(live)) run(harness, mcp[harness].add(NAME, server));
+  if (harness === 'agy') {
+    if (sameServer(live) && live.disabled) run('agy', ['mcp', 'enable', NAME]);
+    const file = agyConfig();
+    const { config, changed } = agySettings(readJson(file));
+    if (changed) fs.writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
+    return;
+  }
   if (harness === 'claude') installCard();
   if (harness !== 'codex') return;
   const file = codexConfig();
-  const { text, changes } = codexSettings(fs.readFileSync(file, 'utf8'), { refresh });
+  const { text, changes } = codexSettings(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', { refresh });
   if (!changes.length) return;
   if (await ask(`Change ${file} so Codex will ${changes.join(' and ')}?`)) {
     fs.copyFileSync(file, `${file}.bak`);
@@ -274,14 +323,17 @@ async function main(argv) {
   const statusOnly = flags.delete('--status');
   const fontOnly = flags.delete('--font');
   const refresh = flags.delete('--refresh');
+  const allNames = Object.keys(labels);
+  const flagList = allNames.map((h) => `[--${h}]`).join(' ');
+  const listWords = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')}, or ${items.at(-1)}` : items[0]);
   if (flags.size || ((fontOnly || refresh) && (picked.length || yes || removing || statusOnly)) || (fontOnly && refresh)) {
     if (flags.size) console.error(`unknown argument: ${[...flags].join(' ')}`);
-    console.error('usage: setup.mjs [--claude] [--codex] [--pi] [--yes] [--status | --uninstall]\n       setup.mjs --font\n       setup.mjs --refresh');
+    console.error(`usage: setup.mjs ${flagList} [--yes] [--status | --uninstall]\n       setup.mjs --font\n       setup.mjs --refresh`);
     return 2;
   }
 
   if (statusOnly) {
-    for (const harness of Object.keys(labels)) report(harness);
+    for (const harness of allNames) report(harness);
     console.log(`${linkPath}: ${linkState()}`);
     console.log(`Terminal icons: ${readIconPreference() === 'nerd-font' ? 'Nerd Font' : 'plain text'}`);
     return 0;
@@ -294,16 +346,16 @@ async function main(argv) {
   }
 
   // secret-share update runs this after a pull, in case a release changed how an app is wired.
-  let chosen = refresh ? Object.keys(labels).filter((harness) => which(harness) && harnessState(harness) === 'set up') : picked;
+  let chosen = refresh ? allNames.filter((harness) => which(harness) && harnessState(harness) === 'set up') : picked;
   if (refresh && !chosen.length) return 0;
   if (!fontOnly && !refresh && !picked.length) {
-    const found = Object.keys(labels).filter((name) => which(name));
+    const found = allNames.filter((name) => which(name));
     if (!found.length) {
-      console.error('Found none of claude, codex, or pi on the PATH.');
+      console.error(`Found none of ${listWords(allNames)} on the PATH.`);
       return 1;
     }
     if (!yes && !tty) {
-      console.error('Pass --yes, or name apps with --claude, --codex, or --pi when there is no terminal.');
+      console.error(`Pass --yes, or name apps with ${listWords(allNames.map((h) => `--${h}`))} when there is no terminal.`);
       return 2;
     }
     chosen = yes ? found : await chooseHarnesses(found, removing);
@@ -341,8 +393,9 @@ async function main(argv) {
     }
 
     const link = linkState();
+    const anyLeft = allNames.some((h) => which(h) && harnessState(h) === 'set up');
     if (removing) {
-      if (link === 'ok') fs.unlinkSync(linkPath);
+      if (link === 'ok' && !anyLeft) fs.unlinkSync(linkPath);
     } else if (link === 'missing') {
       fs.mkdirSync(path.dirname(linkPath), { recursive: true });
       fs.symlinkSync(cliTarget, linkPath);
@@ -350,7 +403,8 @@ async function main(argv) {
       console.error(`${linkPath} exists and is not a link to ${cliTarget}. Move it aside and run setup again.`);
       failed = true;
     }
-    if (!removing && !process.env.PATH.split(':').includes(path.dirname(linkPath))) {
+    const pathEntries = (process.env.PATH || '').split(':').map((entry) => entry.replace(/\/+$/, ''));
+    if (!removing && !pathEntries.includes(path.dirname(linkPath))) {
       console.log(`Add ${path.dirname(linkPath)} to your PATH so the secret-share command works.`);
     }
     return failed ? 1 : 0;
