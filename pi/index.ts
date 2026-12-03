@@ -95,7 +95,7 @@ async function promptSecret(ctx: ExtensionContext, label: string, reason: string
 					secret = "";
 				} else {
 					const pasted = data.startsWith(pasteStart) && data.endsWith(pasteEnd);
-					const text = pasted ? data.slice(pasteStart.length, -pasteEnd.length) : (decodeKittyPrintable(data) ?? data);
+					const text = pasted ? data.slice(pasteStart.length, -pasteEnd.length).replace(/[\r\n]+$/, "") : (decodeKittyPrintable(data) ?? data);
 					if (nonPrinting.test(text)) {
 						if (!pasted) return;
 						warning = "Paste a single line without control characters.";

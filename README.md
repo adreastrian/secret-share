@@ -14,14 +14,14 @@ cd secret-share
 ./setup.mjs
 ```
 
-Setup offers every installed app: Claude Code, Codex, and Pi. Press Space to
-uncheck one and Enter to confirm. Setup links `secret-share` into
-`~/.local/bin`, so keep the checkout in place and put that folder on your
+Setup offers every installed app: Claude Code, Codex, Pi, and Antigravity.
+Press Space to uncheck one and Enter to confirm. Setup links `secret-share`
+into `~/.local/bin`, so keep the checkout in place and put that folder on your
 `PATH`.
 
 | Flag | What it does |
 | --- | --- |
-| `--claude`, `--codex`, `--pi` | Sets up one app. |
+| `--claude`, `--codex`, `--pi`, `--agy` | Sets up one app. |
 | `--yes` | Sets up every installed app without prompts, including the Codex approval change. |
 | `--status` | Shows what is set up. |
 | `--uninstall` | Removes what setup added. |
@@ -71,9 +71,24 @@ The Codex desktop app shows the same form.
 
 For masked input, ask the agent to use `via: "terminal"`, then run the
 command it gives you in a terminal on the same machine. To refuse, run
-`secret-share decline <id>`.
+`secret-share decline`.
 
 ![secret-share give reading the value with hidden input](docs/images/terminal-give.svg)
+
+### Antigravity
+
+The Antigravity desktop app renders a masked card inline in chat through MCP
+Apps. Type or paste the value, use the eye button to show or hide it, and click
+**Save securely** or **Decline**.
+
+Antigravity CLI (`agy`) uses the terminal prompt. The agent gives you a
+`secret-share give <id>` command to run in another terminal on the same
+machine, and `secret-share decline` refuses it.
+
+Setup registers the server in `~/.gemini/config/mcp_config.json`, which both
+the desktop app and `agy` share. It sets `timeoutSeconds` to `630` so
+`wait_secret` does not hit Antigravity's 3-minute default tool timeout, and
+loads `request_secret` and `wait_secret` eagerly.
 
 ## Update
 
